@@ -2,87 +2,64 @@
 
 <!-- techdou-show:begin -->
 
-![media-transcribe — 让录音有字幕，让每一句找得到](.github/readme/techdou-show.webp)
+[English](README.en.md)
 
-在本机批量转录访谈、会议或讲座。音频成功对齐时，还能导出字幕、字级时间戳和带时间的逐句稿。
-
-**可以这样问**
-
-> 在本机转录这个访谈，先交付全文。能完成音频对齐的话，再导出带时间戳的字幕和逐句稿。
+![media-transcribe 项目配图](.github/readme/techdou-show.webp)
 
 <!-- techdou-show:end -->
 
-
-全程本地运行，数据不出机器，支持 30+ 语种。
-
-## 何时使用
-
-- 用户给本地音视频文件，要求转成文字/字幕/口播稿/逐句稿
-- 需要字级或句级时间戳来定位内容
-- 批量转录多个文件，或需要离线/高精度中文转录
-- 访谈/会议/播客/讲座的文稿与纪要整理
-
-### 何时不用（交给相邻 skill）
-
-| 场景 | 使用 |
-| --- | --- |
-| ChatCut 项目内加字幕/开字幕/双语字幕 | `chatcut:transcription` |
-
-## 快速开始
-
-```powershell
-# 0) 环境自检（Agent 调用前必跑；全 PASS 才继续）
-python scripts\oral_pipeline.py --doctor
-# 纯 CPU 环境：自检与正式转录都加上 --provider CPU
-python scripts\oral_pipeline.py --doctor --provider CPU
-
-# 1) 转录：单文件 / 多文件 / 目录
-python scripts\oral_pipeline.py a.mp4 b.mp3
-python scripts\oral_pipeline.py --folder .\raw --out-dir .\transcripts
-
-# 2) 验收
-python scripts\oral_pipeline.py --search "关键词" --out-dir .\transcripts
-```
-
-## 输出四件套
-
-每个输入生成 4 个文件：
-
-- `<名>.txt` —— 全文（按标点换行）
-- `<名>.srt` —— 字幕（按句切分）
-- `<名>.json` —— 字级时间戳 `[{text, start, end}]`（秒）
-- `<名>_timed.md` —— 逐句转录稿（每行 `[MM:SS.mmm - MM:SS.mmm] 文本`）
-
-## 常用参数
-
-| 参数 | 默认 | 说明 |
-| --- | --- | --- |
-| `--lang` | Chinese | 语种，支持 30+ |
-| `--provider` | DML | ONNX 编码器后端：DML / CUDA / CPU / TRT |
-| `--device` | auto | GGUF 解码设备：cpu / gpu；auto 随 CPU provider 用 CPU，其余用 GPU |
-| `--no-ts` | 关 | 关闭时间戳对齐（只要文本时提速） |
-| `--chunk-size` | 40 | 分片秒数 |
-| `--out-dir` | 输入同目录 | 相对路径以启动目录为基准；显式指定时拒绝覆盖已有产物。批次内同输出目录的同名 stem 会报错，请改名或分开运行 |
-| `--search` | - | 在逐句稿中定位短语并输出时间戳 |
-| `--doctor` | - | 环境自检，不转录 |
-
-## 目录结构
-
-```
-media-transcribe/
-├── SKILL.md               # 技能主文档（Agent 入口）
-├── README.md
-└── scripts/
-    └── oral_pipeline.py   # 转录主脚本
-```
+在本机把访谈、会议、播客或讲座的音视频转为全文、字幕和带时间戳的逐句稿。支持批量处理和三十多种语言，转录时音视频不出机器。
 
 ## 运行环境
 
-- 引擎：[HaujetZhao/Qwen3-ASR-GGUF](https://github.com/HaujetZhao/Qwen3-ASR-GGUF)（Qwen3-ASR-1.7B 文本 + Qwen3-ForceAligner-0.6B 字级时间戳）
-- 依赖：Python、onnxruntime（DML/CUDA/CPU）、ffmpeg
-- 引擎/模型目录通过环境变量或 `.env` 配置（见仓库根目录 `.env.example`），仓库内不含本机路径
+- 安装 Python、适合本机的 ONNX Runtime 和 `ffmpeg`。默认使用 DirectML（`DML`），也可以选择 CUDA、CPU 或 TensorRT（`TRT`）。
+- 准备 [HaujetZhao/Qwen3-ASR-GGUF](https://github.com/HaujetZhao/Qwen3-ASR-GGUF) 引擎和模型。Qwen3-ASR-1.7B 负责转录，Qwen3-ForceAligner-0.6B 负责字级时间戳。Windows 用户需要与引擎版本配套的动态链接库。
+- 复制 [.env.example](.env.example) 为 `.env`，填入 `QWEN3_ASR_ENGINE_DIR` 和 `QWEN3_ASR_MODEL_DIR`。也可以设置同名环境变量，或传入 `--engine-dir <路径> --model-dir <路径>`。命令行参数优先，其次是环境变量和 `.env`。
 
-## 说明
+## 快速开始
 
-- 转录输出默认与输入同目录，请用 `--out-dir` 隔离；输出目录不入库（已在 `.gitignore` 忽略）
-- 首次使用：复制 `.env.example` 为 `.env` 并填写本机路径，或设置 `QWEN3_ASR_ENGINE_DIR` / `QWEN3_ASR_MODEL_DIR` 环境变量
+在仓库根目录打开 PowerShell。先运行自检，所有项目通过后再开始转录。在纯 CPU 环境里，自检和正式转录都加 `--provider CPU`。
+
+~~~powershell
+python scripts\oral_pipeline.py --doctor
+python scripts\oral_pipeline.py --doctor --provider CPU
+
+python scripts\oral_pipeline.py a.mp4 b.mp3
+python scripts\oral_pipeline.py --folder .\raw --out-dir .\transcripts
+
+python scripts\oral_pipeline.py --search "关键词" --out-dir .\transcripts
+~~~
+
+目录模式会递归扫描。`--search` 会在逐句稿里定位短语并返回时间戳。若在 ChatCut 项目内添加或编辑字幕，请使用 `chatcut:transcription`。
+
+## 输出四件套
+
+启用时间戳对齐时，每个输入文件会生成以下四种产物。
+
+| 产物 | 内容 |
+| --- | --- |
+| `<名>.txt` | 按标点换行的全文 |
+| `<名>.srt` | 按句切分的字幕 |
+| `<名>.json` | 字级时间戳，条目为 `{text, start, end}`，单位是秒 |
+| `<名>_timed.md` | 逐句稿，时间行形如 `[MM:SS.mmm - MM:SS.mmm] 文本` |
+
+默认在输入文件旁写出结果，可能覆盖同名产物。显式使用 `--out-dir` 时，脚本会拒绝覆盖已有文件。如果同批次里有多个输入会写到同一个输出文件名，先改名或分开转录。
+
+## 常用参数
+
+| 参数 | 默认 | 用法 |
+| --- | --- | --- |
+| `--lang` | `Chinese` | 指定转录语言 |
+| `--provider` | `DML` | 选择编码器后端，支持 `DML`、`CUDA`、`CPU` 和 `TRT` |
+| `--device` | `auto` | 选择 GGUF 解码设备 `cpu` 或 `gpu`，自动模式随 CPU 后端使用 CPU，其余后端使用 GPU |
+| `--no-ts` | 关闭 | 只需文本时跳过时间戳对齐 |
+| `--chunk-size` | `40` | 每段音频的秒数 |
+| `--out-dir` | 输入文件所在目录 | 相对路径以命令启动目录为准 |
+| `--search` | 按需 | 在已生成的逐句稿里搜索并返回时间戳 |
+| `--doctor` | 按需 | 检查运行环境 |
+
+Agent 使用说明、完整参数和排查方法见 [SKILL.md](SKILL.md)。转录入口为 [scripts/oral_pipeline.py](scripts/oral_pipeline.py)。
+
+## 许可证
+
+[MIT](LICENSE)。转录和对齐引擎来自上文链接的 Qwen3-ASR-GGUF 项目。
